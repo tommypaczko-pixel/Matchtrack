@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mi Diario Futbolero</title>
+
+<style>
+body{
+  font-family: Arial;
+  background:linear-gradient(135deg,#0f2027,#203a43,#2c5364);
+  color:white;
+  padding:15px;
+}
+input,select,button{
+  width:100%;
+  margin:5px 0;
+  padding:8px;
+  border-radius:6px;
+  border:none;
+}
+button{
+  background:#00e676;
+  font-weight:bold;
+}
+table{
+  width:100%;
+  margin-top:15px;
+  border-collapse:collapse;
+}
+th,td{
+  border:1px solid white;
+  padding:5px;
+  text-align:center;
+}
+</style>
+</head>
+
+<body>
+
+<h2>⚽ Mi Diario Futbolero</h2>
+
+<input type="date" id="fecha">
+<input type="text" id="local" placeholder="Equipo Local">
+<input type="number" id="gL" placeholder="Goles Local">
+<input type="text" id="visitante" placeholder="Equipo Visitante">
+<input type="number" id="gV" placeholder="Goles Visitante">
+
+<button onclick="guardar()">Guardar Partido</button>
+
+<h3>🏆 Tabla General (según partidos vistos)</h3>
+
+<table>
+<thead>
+<tr>
+<th>Equipo</th>
+<th>Pts</th>
+<th>JG</th>
+<th>GF</th>
+<th>GC</th>
+<th>DG</th>
+</tr>
+</thead>
+<tbody id="tabla"></tbody>
+</table>
+
+<script>
+function guardar(){
+  const partido = {
+    local: local.value,
+    gL: parseInt(gL.value),
+    visitante: visitante.value,
+    gV: parseInt(gV.value)
+  };
+
+  if(!partido.local || !partido.visitante) return;
+
+  const datos = JSON.parse(localStorage.getItem("partidos")) || [];
+  datos.push(partido);
+  localStorage.setItem("partidos", JSON.stringify(datos));
+
+  calcularTabla();
+  local.value=""; visitante.value="";
+  gL.value=""; gV.value="";
+}
+
+function calcularTabla(){
+  const datos = JSON.parse(localStorage.getItem("partidos")) || [];
+  let equipos = {};
+
+  datos.forEach(p=>{
+    if(!equipos[p.local]) equipos[p.local]={pts:0,jg:0,gf:0,gc:0};
+    if(!equipos[p.visitante]) equipos[p.visitante]={pts:0,jg:0,gf:0,gc:0};
+
+    equipos[p.local].jg++;
+    equipos[p.visitante].jg++;
+
+    equipos[p.local].gf+=p.gL;
+    equipos[p.local].gc+=p.gV;
+
+    equipos[p.visitante].gf+=p.gV;
+    equipos[p.visitante].gc+=p.gL;
+
+    if(p.gL>p.gV) equipos[p.local].pts+=3;
+    else if(p.gL<p.gV) equipos[p.visitante].pts+=3;
+    else{
+      equipos[p.local].pts+=1;
+      equipos[p.visitante].pts+=1;
+    }
+  });
+
+  let tablaOrdenada = Object.entries(equipos)
+    .sort((a,b)=> b[1].pts - a[1].pts);
+
+  tabla.innerHTML="";
+
+  tablaOrdenada.forEach(e=>{
+    tabla.innerHTML+=`
+      <tr>
+        <td>${e[0]}</td>
+        <td>${e[1].pts}</td>
+        <td>${e[1].jg}</td>
+        <td>${e[1].gf}</td>
+        <td>${e[1].gc}</td>
+        <td>${e[1].gf - e[1].gc}</td>
+      </tr>
+    `;
+  });
+}
+
+calcularTabla();
+
+const local=document.getElementById("local");
+const visitante=document.getElementById("visitante");
+const gL=document.getElementById("gL");
+const gV=document.getElementById("gV");
+const tabla=document.getElementById("tabla");
+</script>
+
+</body>
+</html>
